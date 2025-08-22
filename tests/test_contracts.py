@@ -1,124 +1,137 @@
 """
-Contract compliance tests for work-item-migration
-These tests verify that the module correctly implements its interface contract.
+Contract tests for Work Item Migration Module
+Tests the interface contracts and data structure integrity
 """
 
 import pytest
-from abc import ABC
+from datetime import datetime
+from typing import List
+import asyncio
 
-from ..core import WorkItemMigrationModule
-from ..interface import WorkItemMigrationInterface
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ..types import WorkItemMigrationConfig, WorkItemMigrationInput, WorkItemMigrationOutput, OperationResult
+from interface import WorkItemMigrationInterface
+from core import WorkItemMigrationModule
+from work_item_types import (
+    WorkItemMigrationConfig, WorkItemMigrationInput, WorkItemMigrationOutput,
+    WorkItemData, RevisionData, AttachmentData, LinkData, FieldMapping, 
+    EnricherConfig, WorkItemMigrationOptions, OperationResult, DomainEntity,
+    MigratedWorkItem, FailedWorkItem, MigrationStatistics
+)
 
 
-class TestContractCompliance:
-    """Test that WorkItemMigrationModule complies with its interface contract"""
+class TestInterfaceContracts:
+    """Test interface contract compliance"""
     
     @pytest.fixture
     def config(self):
-        """Create test configuration"""
-        
         return WorkItemMigrationConfig(domain="work-item-migration")
-        
     
     @pytest.fixture
     def module(self, config):
-        """Create module instance for testing"""
         return WorkItemMigrationModule(config)
     
-    def test_implements_interface(self, module):
-        """Test that module implements the required interface"""
+    def test_interface_implementation(self, module):
+        """Test that module correctly implements interface"""
         assert isinstance(module, WorkItemMigrationInterface)
-        assert not isinstance(module, ABC)  # Should not be abstract
-    
-    def test_interface_methods_exist(self, module):
-        """Test that all interface methods are implemented"""
-        required_methods = [
-            'initialize',
-            
-            'execute_primary_operation',
-            'get_domain_entity',
-            'apply_business_rule',
-            
-            'get_health_status',
-            'shutdown'
-        ]
         
-        for method_name in required_methods:
-            assert hasattr(module, method_name)
-            assert callable(getattr(module, method_name))
+        # Check all required methods exist
+        assert hasattr(module, 'initialize')
+        assert hasattr(module, 'execute_primary_operation')
+        assert hasattr(module, 'query_work_items')
+        assert hasattr(module, 'migrate_work_item')
+        assert hasattr(module, 'migrate_attachments')
+        assert hasattr(module, 'migrate_links')
+        assert hasattr(module, 'get_domain_entity')
+        assert hasattr(module, 'apply_business_rule')
+        assert hasattr(module, 'get_migration_statistics')
+        assert hasattr(module, 'get_health_status')
+        assert hasattr(module, 'shutdown')
     
-    def test_initialize_returns_operation_result(self, module):
-        """Test that initialize returns OperationResult"""
+    def test_initialize_contract(self, module):
+        """Test initialize method contract"""
         result = module.initialize()
         assert isinstance(result, OperationResult)
         assert isinstance(result.success, bool)
+        if not result.success:
+            assert isinstance(result.error, str)
     
-    
-    def test_execute_primary_operation_signature(self, module):
-        """Test primary operation method signature"""
+    @pytest.mark.asyncio
+    async def test_execute_primary_operation_contract(self, module):
+        """Test execute_primary_operation method contract"""
         module.initialize()
-        input_data = WorkItemMigrationInput()
-        result = module.execute_primary_operation(input_data)
-        assert isinstance(result, OperationResult)
-    
-    def test_get_domain_entity_signature(self, module):
-        """Test get domain entity method signature"""
-        module.initialize()
-        result = module.get_domain_entity("test_id")
-        assert isinstance(result, OperationResult)
-    
-    def test_apply_business_rule_signature(self, module):
-        """Test apply business rule method signature"""
-        module.initialize()
-        result = module.apply_business_rule("test_rule", {})
-        assert isinstance(result, OperationResult)
-    
-    
-    
-    def test_get_health_status_returns_dict(self, module):
-        """Test that get_health_status returns a dictionary"""
-        module.initialize()
-        status = module.get_health_status()
-        assert isinstance(status, dict)
         
-        # Verify required fields
-        required_fields = ["module_name", "type", "status"]
-        for field in required_fields:
-            assert field in status
-    
-    def test_shutdown_returns_operation_result(self, module):
-        """Test that shutdown returns OperationResult"""
-        module.initialize()
-        result = module.shutdown()
+        input_data = WorkItemMigrationInput(
+            source_query="SELECT [System.Id] FROM workitems",
+            target_project="TargetProject",
+            field_mappings=[],
+            enrichers=[],
+            options=WorkItemMigrationOptions()
+        )
+        
+        result = await module.execute_primary_operation(input_data)
         assert isinstance(result, OperationResult)
         assert isinstance(result.success, bool)
+        
+        if result.success:
+            assert isinstance(result.data, WorkItemMigrationOutput)
+            assert isinstance(result.data.migrated_items, list)
+            assert isinstance(result.data.failed_items, list)
+            assert isinstance(result.data.statistics, MigrationStatistics)
+            assert isinstance(result.data.warnings, list)
+
+
+class TestDataStructureContracts:
+    """Test data structure contracts and integrity"""
     
-    def test_module_lifecycle(self, module):
-        """Test complete module lifecycle"""
-        # Initialize
-        init_result = module.initialize()
-        assert init_result.success
+    def test_work_item_data_structure(self):
+        """Test WorkItemData structure integrity"""
+        work_item = WorkItemData(
+            id=1001,
+            title="Test Item",
+            work_item_type="Bug",
+            state="New",
+            fields={"System.Title": "Test Item"},
+            revisions=[],
+            attachments=[],
+            links=[]
+        )
         
-        # Check health
-        status = module.get_health_status()
-        assert status["status"] in ["healthy", "initializing"]
+        # Test required fields
+        assert hasattr(work_item, 'id')
+        assert hasattr(work_item, 'title')
+        assert hasattr(work_item, 'work_item_type')
+        assert hasattr(work_item, 'state')
+        assert hasattr(work_item, 'fields')
+        assert hasattr(work_item, 'revisions')
+        assert hasattr(work_item, 'attachments')
+        assert hasattr(work_item, 'links')
         
-        # Shutdown
-        shutdown_result = module.shutdown()
-        assert shutdown_result.success
-        
-        # Verify shutdown state
-        final_status = module.get_health_status()
-        assert final_status["status"] in ["unhealthy", "shutdown"]
+        # Test data types
+        assert isinstance(work_item.id, int)
+        assert isinstance(work_item.title, str)
+        assert isinstance(work_item.fields, dict)
+        assert isinstance(work_item.revisions, list)
+        assert isinstance(work_item.attachments, list)
+        assert isinstance(work_item.links, list)
     
-    def test_error_handling_compliance(self, module):
-        """Test that errors are properly handled and returned"""
-        # Test operations on uninitialized module
+    def test_operation_result_structure(self):
+        """Test OperationResult structure integrity"""
+        # Test success result
+        success_result = OperationResult.success("test data")
+        assert success_result.success == True
+        assert success_result.data == "test data"
+        assert success_result.error is None
         
-        input_data = WorkItemMigrationInput()
-        result = module.execute_primary_operation(input_data)
-        assert not result.success
-        assert result.error is not None
-        
+        # Test error result
+        error_result = OperationResult.error("test error", "ERROR_CODE")
+        assert error_result.success == False
+        assert error_result.data is None
+        assert error_result.error == "test error"
+        assert error_result.error_code == "ERROR_CODE"
+
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])

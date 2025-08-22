@@ -4,9 +4,9 @@ work-item-migration - Module for work-item-migration
 This module provides functionality for work-item-migration.
 """
 
-from .core import WorkItemMigrationModule
-from .interface import WorkItemMigrationInterface
-from .types import (
+from core import WorkItemMigrationModule
+from interface import WorkItemMigrationInterface
+from work_item_types import (
     WorkItemMigrationConfig,
     
     WorkItemMigrationInput,

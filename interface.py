@@ -6,7 +6,11 @@ from abc import ABC, abstractmethod
 from typing import Dict, Any
 
 
-from .types import WorkItemMigrationConfig, WorkItemMigrationInput, WorkItemMigrationOutput, OperationResult, DomainEntity
+from work_item_types import (
+    WorkItemMigrationConfig, WorkItemMigrationInput, WorkItemMigrationOutput, 
+    OperationResult, DomainEntity, WorkItemData, MigrationStatistics,
+    AttachmentData, LinkData
+)
 
 
 class WorkItemMigrationInterface(ABC):
@@ -68,7 +72,68 @@ class WorkItemMigrationInterface(ABC):
         """
         pass
     
+    @abstractmethod
+    async def query_work_items(self, query: str) -> OperationResult[list[WorkItemData]]:
+        """
+        Execute WIQL query to retrieve work items from source
+        
+        Args:
+            query: WIQL query string
+            
+        Returns:
+            OperationResult containing list of work items or error
+        """
+        pass
     
+    @abstractmethod
+    async def migrate_work_item(self, work_item: WorkItemData) -> OperationResult[int]:
+        """
+        Migrate a single work item to target project
+        
+        Args:
+            work_item: Work item data to migrate
+            
+        Returns:
+            OperationResult containing target work item ID or error
+        """
+        pass
+    
+    @abstractmethod
+    async def migrate_attachments(self, work_item_id: int, attachments: list[AttachmentData]) -> OperationResult[int]:
+        """
+        Migrate attachments for a work item
+        
+        Args:
+            work_item_id: Target work item ID
+            attachments: List of attachments to migrate
+            
+        Returns:
+            OperationResult containing number of migrated attachments or error
+        """
+        pass
+    
+    @abstractmethod
+    async def migrate_links(self, work_item_links: list[LinkData]) -> OperationResult[int]:
+        """
+        Migrate work item links and relationships
+        
+        Args:
+            work_item_links: List of links to migrate
+            
+        Returns:
+            OperationResult containing number of migrated links or error
+        """
+        pass
+    
+    @abstractmethod
+    def get_migration_statistics(self) -> MigrationStatistics:
+        """
+        Get current migration statistics
+        
+        Returns:
+            Current migration statistics
+        """
+        pass
     
     @abstractmethod
     def get_health_status(self) -> Dict[str, Any]:
