@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: work-item-migration
+  labels:
+    app: work-item-migration
+spec:
+  selector:
+    app: work-item-migration
+  ports:
+  - port: 80
+    targetPort: 8000
+    name: http
+  type: ClusterIP
