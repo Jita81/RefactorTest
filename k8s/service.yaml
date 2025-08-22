@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: work-item-operations
+  labels:
+    app: work-item-operations
+spec:
+  selector:
+    app: work-item-operations
+  ports:
+  - port: 80
+    targetPort: 8000
+    name: http
+  type: ClusterIP
